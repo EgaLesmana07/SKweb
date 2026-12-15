@@ -48,14 +48,14 @@ app.post('/api/login', async (req, res) => {
     if (!data) {
       return res.json({ success: false, message: 'Username atau Password salah!' });
     }
-    res.json({ success: true, role: data.role, fullName: data.fullName || data.fullname, username: data.username });
+    res.json({ success: true, role: data.role, fullName: data.fullName, username: data.username });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Terjadi kesalahan sistem saat login', error: err.message });
   }
 });
 
-// API REGISTER PENGGUNA BARU (Mendukung path /api/register dan /api/users)
-app.post(['/api/register', '/api/users'], async (req, res) => {
+// API REGISTER PENGGUNA BARU (SUPERADMIN ONLY)
+app.post('/api/register', async (req, res) => {
   const { username, password, role, fullName } = req.body;
   
   if (!username || !password || !role || !fullName) {
@@ -77,8 +77,7 @@ app.post(['/api/register', '/api/users'], async (req, res) => {
 
     const { error: insertError } = await supabase
       .from('data_users')
-      // Mendukung penamaan kolom fullname maupun fullName untuk keamananan
-      .insert([{ username, password, role, fullName: fullName, fullname: fullName }]);
+      .insert([{ username, password, role, fullName }]);
 
     if (insertError) throw insertError;
 
@@ -113,7 +112,7 @@ app.put('/api/users/:rowNum', async (req, res) => {
 
     const { error: updateError } = await supabase
       .from('data_users')
-      .update({ username, password, role, fullName: fullName, fullname: fullName })
+      .update({ username, password, role, fullName })
       .eq('id', rowNum);
 
     if (updateError) throw updateError;
@@ -144,13 +143,12 @@ app.get('/api/users', async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('data_users')
-      .select('*')
+      .select('id, username, password, role, fullName')
       .order('id', { ascending: false });
 
     if (error) throw error;
     
-    // Formatting untuk memastikan kompatibilitas Frontend
-    const formattedData = data.map(u => ({ ...u, rowNum: u.id, fullName: u.fullName || u.fullname }));
+    const formattedData = data.map(u => ({ ...u, rowNum: u.id }));
     res.json({ success: true, data: formattedData });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Gagal mengambil data pengguna', error: err.message });
@@ -171,7 +169,7 @@ app.get('/api/autocomplete', async (req, res) => {
     while (true) {
       const { data: chunk, error } = await supabase
         .from('data_master')
-        .select('id, lokasi, model, pn, pn1, description, yp, ys')
+        .select('id, lokasi, model, pn, description, yp, ys')
         .range(pageNum * limitVal, (pageNum + 1) * limitVal - 1);
 
       if (error) throw error;
@@ -372,6 +370,19 @@ app.post('/api/database', async (req, res) => {
   const ysVal = parseInt(ys) || 0;
 
   try {
+    // CEK DUPLIKASI DATA SEBELUM INSERT
+    const { data: existingItem, error: checkError } = await supabase
+      .from('data_master')
+      .select('id')
+      .eq('pn', pn)
+      .eq('lokasi', lokasi)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+    if (existingItem) {
+      return res.status(400).json({ success: false, message: `Data dengan PN '${pn}' di lokasi '${lokasi}' sudah terdaftar!` });
+    }
+
     const { data, error } = await supabase
       .from('data_master')
       .insert([{ lokasi, model, pn, pn1, description, yp: ypVal, ys: ysVal, total: ypVal + ysVal }])
@@ -392,6 +403,20 @@ app.put('/api/database/:rowNum', async (req, res) => {
   const ysVal = parseInt(ys) || 0;
 
   try {
+    // CEK DUPLIKASI DATA (Kecuali baris ini sendiri)
+    const { data: existingItem, error: checkError } = await supabase
+      .from('data_master')
+      .select('id')
+      .eq('pn', pn)
+      .eq('lokasi', lokasi)
+      .neq('id', req.params.rowNum)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+    if (existingItem) {
+      return res.status(400).json({ success: false, message: `Gagal Update. Data dengan PN '${pn}' di lokasi '${lokasi}' sudah digunakan oleh item lain!` });
+    }
+
     const { error } = await supabase
       .from('data_master')
       .update({ lokasi, model, pn, pn1, description, yp: ypVal, ys: ysVal, total: ypVal + ysVal })
@@ -403,6 +428,7 @@ app.put('/api/database/:rowNum', async (req, res) => {
     res.status(500).json({ success: false, message: 'Gagal memperbarui data master', error: err.message });
   }
 });
+
 
 // ==============================================================
 // BLOK API DELETE DATABASE MASTER (TELAH DIBERSIHKAN DARI DUPLIKAT)
@@ -551,36 +577,57 @@ app.put('/api/history/:rowNum', async (req, res) => {
   }
 });
 
-// API DELETE LOG TRANSAKSI HISTORY (Hapus 1 per 1)
+// API MENGHAPUS SATU LOG HISTORY (DENGAN REVERT STOK MASTER)
 app.delete('/api/history/:rowNum', async (req, res) => {
   try {
-    const { error } = await supabase.from('data_history_sc').delete().eq('id', req.params.rowNum);
-    if (error) throw error;
-    res.json({ success: true, message: 'Data history berhasil dihapus!' });
+    const rowNum = req.params.rowNum;
+    const { data: item, error: fetchErr } = await supabase
+      .from('data_history_sc')
+      .select('*')
+      .eq('id', rowNum)
+      .single();
+
+    if (fetchErr || !item) {
+      return res.status(404).json({ success: false, message: 'Data history tidak ditemukan' });
+    }
+
+    // Revert stok di Master Database
+    const { data: mRow } = await supabase
+      .from('data_master')
+      .select('id, yp, ys')
+      .eq('pn', item.pn)
+      .eq('lokasi', item.lokasi)
+      .maybeSingle();
+
+    if (mRow) {
+      let newYP = Number(mRow.yp) || 0;
+      let newYS = Number(mRow.ys) || 0;
+      if (item.in_out === 'IN') {
+        newYP = Math.max(0, newYP - (Number(item.yp) || 0));
+        newYS = Math.max(0, newYS - (Number(item.ys) || 0));
+      } else if (item.in_out === 'OUT') {
+        newYP += (Number(item.yp) || 0);
+        newYS += (Number(item.ys) || 0);
+      }
+      await supabase
+        .from('data_master')
+        .update({ yp: newYP, ys: newYS, total: newYP + newYS })
+        .eq('id', mRow.id);
+    }
+
+    const { error: delErr } = await supabase
+      .from('data_history_sc')
+      .delete()
+      .eq('id', rowNum);
+
+    if (delErr) throw delErr;
+
+    res.json({ success: true, message: 'Data history berhasil dihapus dan stok master disesuaikan kembali!' });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Gagal menghapus data history', error: err.message });
+    res.status(500).json({ success: false, message: 'Gagal menghapus log history', error: err.message });
   }
 });
 
-app.delete('/api/history-ng/:rowNum', async (req, res) => {
-  try {
-    const { error } = await supabase.from('data_history_ng').delete().eq('id', req.params.rowNum);
-    if (error) throw error;
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-app.delete('/api/history-shortage/:rowNum', async (req, res) => {
-  try {
-    const { error } = await supabase.from('data_history_shortage').delete().eq('id', req.params.rowNum);
-    if (error) throw error;
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
 
 // ==========================================
 // --- API SC PENDING (PROSES OUT) ---
@@ -979,11 +1026,33 @@ app.get('/api/history-shortage', async (req, res) => {
 // --- API BULK ACTIONS (APPROVE & DELETE) ---
 // ==========================================
 
-// API BULK DELETE (Global untuk Pending & History)
+// API BULK DELETE (Global untuk Pending & History dengan Revert Stok)
 app.post('/api/bulk-delete', async (req, res) => {
   const { table, ids } = req.body;
   if (!table || !ids || !ids.length) return res.status(400).json({ success: false, message: 'Data tidak valid' });
   try {
+      // Revert Stok jika tabel yang dihapus adalah History SC
+      if (table === 'data_history_sc') {
+        for (const id of ids) {
+          const { data: item } = await supabase.from('data_history_sc').select('*').eq('id', id).maybeSingle();
+          if (item) {
+            const { data: mRow } = await supabase.from('data_master').select('id, yp, ys').eq('pn', item.pn).eq('lokasi', item.lokasi).maybeSingle();
+            if (mRow) {
+              let newYP = Number(mRow.yp) || 0;
+              let newYS = Number(mRow.ys) || 0;
+              if (item.in_out === 'IN') {
+                newYP = Math.max(0, newYP - (Number(item.yp) || 0));
+                newYS = Math.max(0, newYS - (Number(item.ys) || 0));
+              } else if (item.in_out === 'OUT') {
+                newYP += (Number(item.yp) || 0);
+                newYS += (Number(item.ys) || 0);
+              }
+              await supabase.from('data_master').update({ yp: newYP, ys: newYS, total: newYP + newYS }).eq('id', mRow.id);
+            }
+          }
+        }
+      }
+
       const { error } = await supabase.from(table).delete().in('id', ids);
       if (error) throw error;
       res.json({ success: true, message: `${ids.length} data berhasil dihapus.` });
@@ -1260,9 +1329,9 @@ app.get('/api/drilldown', async (req, res) => {
 
 app.get('/api/item-history', async (req, res) => {
   try {
-    const { data, error } = await supabase.from('data_history_sc').select('waktu, in_out, yp, ys, keterangan, no_ro').eq('pn', req.query.pn).eq('lokasi', req.query.lokasi).order('id', { ascending: false }).limit(20);
+    const { data, error } = await supabase.from('data_history_sc').select('waktu, in_out, yp, ys, keterangan, no_ro, odf').eq('pn', req.query.pn).eq('lokasi', req.query.lokasi).order('id', { ascending: false }).limit(100);
     if (error) throw error;
-    const formatted = (data || []).map(d => ({ waktu: d.waktu ? new Date(d.waktu).toLocaleString('id-ID') : '-', type: d.in_out, yp: d.yp, ys: d.ys, keterangan: d.keterangan, noRo: d.no_ro }));
+    const formatted = (data || []).map(d => ({ waktu: d.waktu ? new Date(d.waktu).toLocaleString('id-ID') : '-', type: d.in_out, yp: d.yp, ys: d.ys, keterangan: d.keterangan, noRo: d.no_ro, odf: d.odf }));
     res.json(formatted);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

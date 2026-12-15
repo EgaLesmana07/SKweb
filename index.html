@@ -10,7 +10,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
         .sidebar-item-active { background-color: #3b82f6; color: white !important; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
@@ -55,6 +55,13 @@
                 <div id="login-error" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 text-xs font-semibold flex items-start gap-2.5">
                     <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
                     <span id="login-error-text">Username atau password salah!</span>
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider ml-1">Pilih Database</label>
+                    <div class="grid grid-cols-2 bg-gray-100 p-1.5 rounded-2xl border border-gray-200/70 mt-1">
+                        <button type="button" onclick="selectLoginDb('lcm')" id="btn-login-db-lcm" class="py-2.5 rounded-xl text-xs font-black tracking-wide transition-all">LCM</button>
+                        <button type="button" onclick="selectLoginDb('assy')" id="btn-login-db-assy" class="py-2.5 rounded-xl text-xs font-black tracking-wide transition-all">ASSY</button>
+                    </div>
                 </div>
                 <div>
                     <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider ml-1">Username</label>
@@ -152,11 +159,15 @@
 
     <main class="flex-1 flex flex-col relative overflow-hidden min-w-0">
         <header class="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-4 sm:px-8 z-30 shrink-0">
-            <div class="flex items-center gap-3">
-                <button onclick="toggleSidebar()" class="p-2 text-gray-600 hover:bg-gray-100 rounded-xl focus:outline-none md:hidden transition-colors">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleSidebar()" class="p-2 text-gray-600 hover:bg-gray-100 rounded-xl focus:outline-none md:hidden transition-colors shrink-0">
                     <i class="fa-solid fa-bars text-xl"></i>
                 </button>
                 <h2 id="page-title" class="text-sm sm:text-lg font-black text-gray-700 uppercase tracking-wider truncate">Dashboard</h2>
+                <div id="header-db-switcher" class="inline-flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200/80 shrink-0 ml-1">
+                    <button type="button" onclick="switchDatabase('lcm')" id="btn-header-db-lcm" class="px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-extrabold tracking-wide transition-all">LCM</button>
+                    <button type="button" onclick="switchDatabase('assy')" id="btn-header-db-assy" class="px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-extrabold tracking-wide transition-all">ASSY</button>
+                </div>
             </div>
             <div class="text-[10px] sm:text-xs font-medium text-gray-400 text-right truncate pl-2" id="current-time">Memuat waktu...</div>
         </header>
@@ -655,19 +666,98 @@
                        </button>
                     </div>
                     <div class="overflow-x-auto overflow-y-auto custom-scrollbar flex-1 min-h-0">
-                        <table class="w-full text-left min-w-[600px] border-collapse">
+                        <table class="w-full text-left min-w-[750px] border-collapse">
                             <thead class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase sticky top-0 bg-white border-b border-gray-100 z-10">
                                 <tr>
                                     <th class="px-4 py-3 sm:px-6 sm:py-4">Nama Lengkap</th>
                                     <th class="px-4 py-3 sm:px-6 sm:py-4">Username</th>
                                     <th class="px-4 py-3 sm:px-6 sm:py-4">Password</th>
                                     <th class="px-4 py-3 sm:px-6 sm:py-4">Role Akses</th>
+                                    <th class="px-4 py-3 sm:px-6 sm:py-4">Divisi</th>
+                                    <th class="px-4 py-3 sm:px-6 sm:py-4">PIC Brand</th>
                                     <th class="px-4 py-3 sm:px-6 sm:py-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="users-body" class="divide-y divide-gray-50 text-[11px] sm:text-sm"></tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+
+            <!-- Log Aktivitas Tab (KHUSUS SUPERADMIN) -->
+            <div id="tab-log-aktivitas" class="hidden h-full flex flex-col overflow-hidden animate-in fade-in duration-300">
+                <div class="bg-white rounded-3xl border border-gray-100 shadow-sm flex-1 flex flex-col overflow-hidden">
+                    <div class="p-3.5 sm:p-5 border-b border-gray-50 bg-gray-50/30 flex flex-col xl:flex-row justify-between xl:items-center gap-3 shrink-0">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-xs sm:text-sm font-black text-gray-700 uppercase">Log Aktivitas Sistem</h3>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-purple-100 text-purple-700">SUPERADMIN</span>
+                            </div>
+                            <p class="text-[10px] sm:text-[11px] text-gray-400 mt-0.5">Rekam jejak seluruh aktivitas Input, Edit, dan Delete pengguna di aplikasi.</p>
+                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                                    <i class="fa-solid fa-plus-circle mr-1"></i> Input: <span id="stat-log-input">0</span>
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-amber-50 text-amber-700 border border-amber-100">
+                                    <i class="fa-solid fa-pen-to-square mr-1"></i> Edit: <span id="stat-log-edit">0</span>
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-100">
+                                    <i class="fa-solid fa-trash-can mr-1"></i> Delete: <span id="stat-log-delete">0</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full xl:w-auto">
+                            <select id="filter-log-aksi" onchange="fetchLogAktivitas(1)" class="px-3.5 py-2.5 rounded-xl bg-white border-none ring-1 ring-gray-200 focus:ring-2 focus:ring-blue-500 outline-none text-xs font-bold text-gray-700 cursor-pointer">
+                                <option value="ALL">Semua Aktivitas</option>
+                                <option value="INPUT">INPUT</option>
+                                <option value="EDIT">EDIT</option>
+                                <option value="DELETE">DELETE</option>
+                            </select>
+                            <div class="relative w-full sm:w-72">
+                                <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input type="text" id="search-log-aktivitas" onkeyup="handleSearchLogAktivitas()" placeholder="Cari Nama, Divisi, PIC, Aktivitas..." class="w-full pl-11 pr-4 py-2.5 rounded-xl border-none ring-1 ring-gray-200 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm font-medium">
+                            </div>
+                            <button onclick="exportLogAktivitasToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-all shrink-0 shadow-sm">
+                                <i class="fa-solid fa-file-csv text-sm"></i> Ekspor CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="log-table-missing-banner" class="hidden m-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                        <p class="font-black mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Tabel <code>data_log_aktivitas</code> belum tersedia di Supabase</p>
+                        <p class="text-[11px] mb-2">Silakan jalankan perintah SQL berikut di <strong>Supabase SQL Editor</strong> agar pencatatan log aktivitas aktif secara otomatis:</p>
+                        <pre class="bg-slate-900 text-emerald-300 p-3 rounded-xl text-[10px] overflow-x-auto font-mono">CREATE TABLE IF NOT EXISTS data_log_aktivitas (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  nama TEXT,
+  divisi TEXT,
+  pic TEXT,
+  role TEXT,
+  aksi TEXT,
+  aktivitas TEXT,
+  tanggal TEXT,
+  jam TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);</pre>
+                    </div>
+
+                    <div class="overflow-x-auto overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                        <table class="w-full text-left min-w-[1050px] border-collapse">
+                            <thead class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider sticky top-0 bg-white border-b border-gray-100 z-10">
+                                <tr>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">Tanggal</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">Jam</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">Nama</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">Role</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">Divisi</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">PIC</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4 text-center">Aktivitas</th>
+                                    <th class="px-4 py-3 sm:px-5 sm:py-4">Detail Aktivitas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="log-aktivitas-body" class="divide-y divide-gray-50 text-[11px] sm:text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="log-aktivitas-pagination" class="p-3 sm:p-4 border-t border-gray-50 bg-gray-50/30 flex items-center justify-between text-xs font-semibold text-gray-500 shrink-0"></div>
                 </div>
             </div>
 
@@ -708,6 +798,26 @@
                             <option value="Operator">Operator</option>
                             <option value="SuperAdmin">SuperAdmin</option>
                         </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider ml-1">Divisi Database</label>
+                            <select id="reg-divisi" required class="w-full px-3 py-2.5 rounded-xl border-none ring-1 ring-gray-200 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm font-bold text-gray-700 bg-gray-50/50 mt-1 cursor-pointer">
+                                <option value="LCM">LCM</option>
+                                <option value="ASSY">ASSY</option>
+                                <option value="All Divisi" selected>All Divisi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider ml-1">PIC Brand</label>
+                            <select id="reg-pic" required class="w-full px-3 py-2.5 rounded-xl border-none ring-1 ring-gray-200 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm font-bold text-gray-700 bg-gray-50/50 mt-1 cursor-pointer">
+                                <option value="All Brand" selected>All Brand</option>
+                                <option value="HSE">HSE (Hisense)</option>
+                                <option value="TSB">TSB (Toshiba)</option>
+                                <option value="TCL">TCL</option>
+                                <option value="IFPD">IFPD</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
                 <div class="flex justify-end gap-3 pt-2">
@@ -1278,10 +1388,33 @@
 
     <!-- SCRIPT JAVASCRIPT -->
     <script>
+        let currentDb = localStorage.getItem('sk_active_db') === 'assy' ? 'assy' : 'lcm';
+        let loginSelectedDb = currentDb;
         let currentUser = null;
         let isLoggedIn = false;
         let currentRole = 'Guest'; 
         let autocompleteCache = [];
+        let autocompleteReqId = 0;
+
+        // INTERCEPT FETCH KE /api/ AGAR OTOMATIS MENGIRIM PARAMETER DATABASE AKTIF (LCM / ASSY), PIC BRAND & INFO AKUN UNTUK LOG AKTIVITAS
+        const _originalFetch = window.fetch.bind(window);
+        window.fetch = function(input, init = {}) {
+            if (typeof input === 'string' && input.startsWith('/api/')) {
+                const separator = input.includes('?') ? '&' : '?';
+                const hasDbParam = /[?&]db=/.test(input);
+                const finalUrl = hasDbParam ? input : `${input}${separator}db=${encodeURIComponent(currentDb)}`;
+                const headers = new Headers(init.headers || {});
+                if (!headers.has('x-db')) headers.set('x-db', currentDb);
+                if (isLoggedIn && currentUser) {
+                    if (!headers.has('x-pic')) headers.set('x-pic', currentUser.pic || 'All Brand');
+                    if (!headers.has('x-role')) headers.set('x-role', currentUser.role || '');
+                    if (!headers.has('x-user-name')) headers.set('x-user-name', currentUser.fullName || currentUser.username || 'System');
+                    if (!headers.has('x-divisi')) headers.set('x-divisi', currentUser.divisi || currentDb.toUpperCase());
+                }
+                return _originalFetch(finalUrl, { cache: 'no-store', ...init, headers });
+            }
+            return _originalFetch(input, init);
+        };
         
         let currentDashboardFilters = { startDate: '', endDate: '', pn: '', noRo: '' };
         
@@ -1293,6 +1426,7 @@
         let shortagePendingCurrentPage = 1, shortagePendingSearchQuery = "", shortagePendingTotalPages = 1;
         let historyShortageCurrentPage = 1, historyShortageSearchQuery = "", historyShortageTotalPages = 1;
         let backupCurrentPage = 1, backupSearchQuery = "", backupTotalPages = 1;
+        let logAktivitasCurrentPage = 1, logAktivitasSearchQuery = "", logAktivitasTotalPages = 1;
         
         let myChart = null;
         let drilldownBarChart = null;
@@ -1326,6 +1460,7 @@
         let renderedHistoryShortageData = [];
         let renderedBackupData = [];
         let renderedUsersData = [];
+        let renderedLogAktivitasData = [];
         let dbCsvImportPendingData = [];
         
         let currentViewLokasi = ''; // Menambahkan variabel untuk melacak Lokasi yang sedang dibuka di modal
@@ -1333,9 +1468,147 @@
         const PAGE_SIZE = 50;
 
         function getRoleUpper() { return String(currentRole || 'Guest').trim().replace(/\s+/g, '').toUpperCase(); }
+        function getDivisiUpper() { return String(currentUser?.divisi || '').trim().replace(/\s+/g, '').toUpperCase(); }
+
+        function canSwitchDatabase() {
+            if (!isLoggedIn) return true; // Mode Guest bebas switch LCM / ASSY
+            const roleUpper = getRoleUpper();
+            const divisiUpper = getDivisiUpper();
+            return roleUpper === 'SUPERADMIN' || divisiUpper === 'ALLDIVISI';
+        }
+
+        function getAllowedBrandPrefixes() {
+            if (!isLoggedIn || !currentUser) return null;
+            if (getRoleUpper() === 'SUPERADMIN') return null;
+
+            const picRaw = String(currentUser.pic || '').trim().toUpperCase();
+            if (!picRaw || picRaw === 'ALL BRAND' || picRaw === 'ALLBRAND') return null;
+
+            const tokens = picRaw.split(/[,;/]+/).map(t => t.trim()).filter(Boolean);
+            const prefixes = [];
+            tokens.forEach(t => {
+                if (t === 'HSE' || t === 'HISENSE') prefixes.push('HSE');
+                else if (t === 'TSB' || t === 'TOSHIBA') prefixes.push('TSB');
+                else if (t === 'TCL') prefixes.push('TCL');
+                else if (t === 'IFPD') prefixes.push('IFPD');
+                else prefixes.push(t);
+            });
+            return prefixes.length > 0 ? prefixes : null;
+        }
+
+        function updateDbSwitcherUI() {
+            const isAssy = currentDb === 'assy';
+            const allowedSwitch = canSwitchDatabase();
+
+            const activeCls = "bg-indigo-600 text-white shadow-sm";
+            const inactiveCls = allowedSwitch
+                ? "text-gray-500 hover:text-gray-800 cursor-pointer"
+                : "text-gray-300 cursor-not-allowed opacity-60";
+
+            // Header Switcher
+            const hLcm = document.getElementById('btn-header-db-lcm');
+            const hAssy = document.getElementById('btn-header-db-assy');
+            if (hLcm && hAssy) {
+                hLcm.className = `px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-extrabold tracking-wide transition-all ${!isAssy ? activeCls : inactiveCls}`;
+                hAssy.className = `px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-extrabold tracking-wide transition-all ${isAssy ? activeCls : inactiveCls}`;
+            }
+
+            // Sidebar Switcher (Jika dirender)
+            const sLcm = document.getElementById('btn-sidebar-db-lcm');
+            const sAssy = document.getElementById('btn-sidebar-db-assy');
+            if (sLcm && sAssy) {
+                sLcm.className = `py-2 rounded-lg text-xs font-extrabold tracking-wide transition-all ${!isAssy ? activeCls : inactiveCls}`;
+                sAssy.className = `py-2 rounded-lg text-xs font-extrabold tracking-wide transition-all ${isAssy ? activeCls : inactiveCls}`;
+            }
+
+            // Login Modal Switcher
+            updateLoginDbSwitcherUI();
+        }
+
+        function updateLoginDbSwitcherUI() {
+            const isAssy = loginSelectedDb === 'assy';
+            const lLcm = document.getElementById('btn-login-db-lcm');
+            const lAssy = document.getElementById('btn-login-db-assy');
+            if (lLcm && lAssy) {
+                lLcm.className = `py-2.5 rounded-xl text-xs font-black tracking-wide transition-all ${!isAssy ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800'}`;
+                lAssy.className = `py-2.5 rounded-xl text-xs font-black tracking-wide transition-all ${isAssy ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-800'}`;
+            }
+        }
+
+        function selectLoginDb(db) {
+            loginSelectedDb = db === 'assy' ? 'assy' : 'lcm';
+            updateLoginDbSwitcherUI();
+        }
+
+        function switchDatabase(db) {
+            const targetDb = db === 'assy' ? 'assy' : 'lcm';
+            if (targetDb === currentDb) return;
+
+            if (!canSwitchDatabase()) {
+                showToast("Akses Dibatasi", `Akun divisi ${currentUser?.divisi || currentDb.toUpperCase()} tidak dapat berpindah ke database ${targetDb.toUpperCase()}.`, "error");
+                return;
+            }
+
+            currentDb = targetDb;
+            loginSelectedDb = targetDb;
+            localStorage.setItem('sk_active_db', currentDb);
+            updateDbSwitcherUI();
+
+            // Kosongkan cache data database sebelumnya agar tidak ada sisa data lama
+            autocompleteCache = [];
+
+            // Reset filter & pagination agar bersih saat ganti database
+            dbCurrentPage = 1;
+            historyCurrentPage = 1;
+            pendingCurrentPage = 1;
+            ngPendingCurrentPage = 1;
+            historyNgCurrentPage = 1;
+            shortagePendingCurrentPage = 1;
+            historyShortageCurrentPage = 1;
+            backupCurrentPage = 1;
+            currentBrandModel = '';
+            currentBrandSearch = '';
+            currentViewLokasi = '';
+            hideDrilldown();
+            closeDetailModal('modal-detail-db');
+            closeDetailModal('modal-detail-trans');
+            closeKartuStokModal();
+
+            if (transRows.length > 0) resetBatchTransForm();
+
+            // Jika sedang berada di menu Brand, langsung reset ke daftar model & tampilkan status memuat
+            if (currentBrand) {
+                const searchMod = document.getElementById('brand-search-model');
+                if (searchMod) searchMod.value = '';
+                if (document.getElementById('brand-view-models')) backToBrandModels();
+                const grid = document.getElementById('brand-models-grid');
+                if (grid) {
+                    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 font-bold"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 text-blue-500"></i><br>Memuat model ${currentBrand} (${currentDb.toUpperCase()})...</div>`;
+                }
+            }
+
+            // Jika modal Denah Lokasi sedang terbuka, tampilkan status memuat
+            if (!document.getElementById('modal-lokasi-summary')?.classList.contains('hidden')) {
+                const lokContent = document.getElementById('lokasi-modal-content');
+                if (lokContent) {
+                    lokContent.innerHTML = `<div class="text-center py-10 text-gray-400 font-bold"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 text-blue-500"></i><br>Memuat lokasi (${currentDb.toUpperCase()})...</div>`;
+                }
+            }
+
+            showToast("Database Aktif", `Beralih ke database ${currentDb.toUpperCase()}`, "info");
+            loadInitialData();
+        }
 
         document.addEventListener("DOMContentLoaded", () => {
             const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('db')) {
+                const paramDb = urlParams.get('db').toLowerCase();
+                if (paramDb === 'lcm' || paramDb === 'assy') {
+                    currentDb = paramDb;
+                    loginSelectedDb = paramDb;
+                    localStorage.setItem('sk_active_db', currentDb);
+                }
+            }
             if (urlParams.has('action') && urlParams.get('action') === 'kartustok') {
                 window.qrKsPn = urlParams.get('pn');
                 window.qrKsLokasi = urlParams.get('lokasi');
@@ -1431,7 +1704,19 @@
         }
 
         function refreshAutocomplete(callback) {
-            fetch('/api/autocomplete').then(res => res.json()).then(data => { autocompleteCache = data; if (callback) callback(); }).catch(err => { if (callback) callback(); });
+            const reqId = ++autocompleteReqId;
+            const targetDbAtRequest = currentDb;
+            fetch('/api/autocomplete')
+                .then(res => res.json())
+                .then(data => {
+                    if (reqId === autocompleteReqId && targetDbAtRequest === currentDb) {
+                        autocompleteCache = Array.isArray(data) ? data : [];
+                    }
+                    if (callback) callback();
+                })
+                .catch(() => {
+                    if (callback) callback();
+                });
         }
 
         // FUNGSI UNTUK MEREFRESH SELURUH TAMPILAN DATA SISTEM SECARA OTOMATIS
@@ -1444,6 +1729,9 @@
                 fetchHistoryNg(historyNgCurrentPage);
                 fetchShortagePending(shortagePendingCurrentPage);
                 fetchHistoryShortage(historyShortageCurrentPage);
+                if (getRoleUpper() === 'SUPERADMIN') {
+                    fetchLogAktivitas(logAktivitasCurrentPage);
+                }
                 loadChartOptimized();
                 
                 if (currentBrand) {
@@ -1665,12 +1953,30 @@
         // ==========================================
         function checkSavedSession() {
             const savedSession = localStorage.getItem('sk_user_session');
-            if (savedSession) { try { applyUserSession(JSON.parse(savedSession)); } catch(e) { localStorage.removeItem('sk_user_session'); applyGuestSession(); } } else { applyGuestSession(); }
+            if (savedSession) {
+                try {
+                    const parsed = JSON.parse(savedSession);
+                    const roleUpper = String(parsed.role || '').trim().replace(/\s+/g, '').toUpperCase();
+                    const divisiUpper = String(parsed.divisi || '').trim().replace(/\s+/g, '').toUpperCase();
+                    if (roleUpper !== 'SUPERADMIN' && divisiUpper !== 'ALLDIVISI' && (divisiUpper === 'LCM' || divisiUpper === 'ASSY')) {
+                        currentDb = divisiUpper.toLowerCase();
+                        localStorage.setItem('sk_active_db', currentDb);
+                    }
+                    applyUserSession(parsed);
+                } catch(e) {
+                    localStorage.removeItem('sk_user_session');
+                    applyGuestSession();
+                }
+            } else {
+                applyGuestSession();
+            }
         }
 
         function showLoginModal(show) {
             const loginScreenEl = document.getElementById('login-screen');
             if (show) {
+                loginSelectedDb = currentDb;
+                updateLoginDbSwitcherUI();
                 loginScreenEl.classList.remove('hidden'); document.getElementById('login-form')?.reset(); document.getElementById('login-error').classList.add('hidden');
                 const passInput = document.getElementById('login-password'), icon = document.getElementById('password-toggle-icon');
                 if (passInput && icon) { passInput.type = 'password'; icon.className = "fa-solid fa-eye text-sm"; }
@@ -1688,12 +1994,31 @@
             const btnSubmit = document.getElementById('btn-login-submit'); document.getElementById('login-error').classList.add('hidden');
             btnSubmit.disabled = true; btnSubmit.innerHTML = `<span>MEMVERIFIKASI...</span>`;
             
-            fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('login-username').value, password: document.getElementById('login-password').value }) })
+            fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: document.getElementById('login-username').value,
+                    password: document.getElementById('login-password').value,
+                    db: loginSelectedDb
+                })
+            })
             .then(response => { if (!response.ok) throw new Error('Koneksi server gagal'); return response.json(); })
             .then(res => {
                 btnSubmit.disabled = false; btnSubmit.innerHTML = `<span>MASUK KE SISTEM</span> <i class="fa-solid fa-arrow-right text-xs"></i>`;
-                if (res.success) { localStorage.setItem('sk_user_session', JSON.stringify(res)); applyUserSession(res); showLoginModal(false); showToast("Login Berhasil", `Selamat datang, ${res.fullName}!`, "success"); } 
-                else { document.getElementById('login-error-text').innerText = res.message || "Username atau password salah!"; document.getElementById('login-error').classList.remove('hidden'); }
+                if (res.success) {
+                    const dbChanged = currentDb !== loginSelectedDb;
+                    currentDb = loginSelectedDb;
+                    localStorage.setItem('sk_active_db', currentDb);
+                    localStorage.setItem('sk_user_session', JSON.stringify(res));
+                    applyUserSession(res);
+                    showLoginModal(false);
+                    showToast("Login Berhasil", `Selamat datang, ${res.fullName} (${currentDb.toUpperCase()})!`, "success");
+                    if (dbChanged) hideDrilldown();
+                } else {
+                    document.getElementById('login-error-text').innerText = res.message || "Username atau password salah!";
+                    document.getElementById('login-error').classList.remove('hidden');
+                }
             }).catch(err => {
                 btnSubmit.disabled = false; btnSubmit.innerHTML = `<span>MASUK KE SISTEM</span> <i class="fa-solid fa-arrow-right text-xs"></i>`;
                 document.getElementById('login-error-text').innerText = "Koneksi gagal: " + (err.message || "Unknown error"); document.getElementById('login-error').classList.remove('hidden');
@@ -1702,7 +2027,7 @@
 
         function applyUserSession(userData) {
             currentUser = userData; isLoggedIn = true; currentRole = userData.role; 
-            renderSidebarMenu(); renderProfileSection();
+            renderSidebarMenu(); renderProfileSection(); updateDbSwitcherUI();
             const roleUpper = getRoleUpper();
             let badgeClass = "bg-blue-100 text-blue-700 font-extrabold text-[9px] px-2 py-0.5 rounded-md uppercase tracking-wider inline-block mt-0.5";
             if (roleUpper === 'SUPERADMIN') badgeClass = "bg-purple-100 text-purple-700 font-extrabold text-[9px] px-2 py-0.5 rounded-md uppercase tracking-wider inline-block mt-0.5";
@@ -1713,7 +2038,7 @@
         }
 
         function applyGuestSession() {
-            currentUser = null; isLoggedIn = false; currentRole = 'Guest'; renderSidebarMenu(); renderProfileSection();
+            currentUser = null; isLoggedIn = false; currentRole = 'Guest'; renderSidebarMenu(); renderProfileSection(); updateDbSwitcherUI();
             const badge = document.getElementById('user-role-badge'); badge.innerText = 'Guest'; badge.className = "bg-gray-100 text-gray-500 font-extrabold text-[9px] px-2 py-0.5 rounded-md uppercase tracking-wider inline-block mt-0.5";
             adjustInterfaceAccess(); loadInitialData(); 
             restoreLastTab();
@@ -1726,10 +2051,10 @@
             const roleUpper = getRoleUpper();
 
             // Pengecekan otorisasi agar jika yang login Guest/Operator tidak bisa bypass ke tab terlarang
-            if (roleUpper === 'GUEST' && ['transaksi', 'backup', 'pending', 'ng-pending', 'shortage-pending', 'registrasi'].includes(savedTab)) {
+            if (roleUpper === 'GUEST' && ['transaksi', 'backup', 'pending', 'ng-pending', 'shortage-pending', 'registrasi', 'log-aktivitas'].includes(savedTab)) {
                 savedTab = 'dashboard';
             }
-            if (savedTab === 'registrasi' && roleUpper !== 'SUPERADMIN') {
+            if ((savedTab === 'registrasi' || savedTab === 'log-aktivitas') && roleUpper !== 'SUPERADMIN') {
                 savedTab = 'dashboard';
             }
 
@@ -1792,7 +2117,11 @@
                 html += `<button onclick="switchTab('backup')" id="btn-backup" class="flex items-center w-full px-4 py-3 rounded-xl text-left text-gray-500 hover:bg-gray-50 transition-all duration-200 text-sm font-semibold"><i class="fa-solid fa-box-archive w-8"></i> Backup History 25-26</button>`;
             }
             if (roleUpper === 'SUPERADMIN') {
-                html += `<div class="my-2 border-t border-gray-50"></div><button onclick="switchTab('registrasi')" id="btn-registrasi" class="flex items-center w-full px-4 py-3 rounded-xl text-left text-gray-500 hover:bg-gray-50 transition-all duration-200 text-sm font-semibold"><i class="fa-solid fa-user-gear w-8"></i> Kelola Akun</button>`;
+                html += `
+                    <div class="my-2 border-t border-gray-50"></div>
+                    <button onclick="switchTab('registrasi')" id="btn-registrasi" class="flex items-center w-full px-4 py-3 rounded-xl text-left text-gray-500 hover:bg-gray-50 transition-all duration-200 text-sm font-semibold"><i class="fa-solid fa-user-gear w-8"></i> Kelola Akun</button>
+                    <button onclick="switchTab('log-aktivitas')" id="btn-log-aktivitas" class="flex items-center w-full px-4 py-3 rounded-xl text-left text-gray-500 hover:bg-gray-50 transition-all duration-200 text-sm font-semibold"><i class="fa-solid fa-clipboard-check w-8"></i> Log Aktivitas</button>
+                `;
             }
             document.getElementById('sidebar-menu').innerHTML = html;
             
@@ -1865,16 +2194,50 @@
         function renderProfileSection() {
             const section = document.getElementById('sidebar-user-section');
             if (isLoggedIn && currentUser) {
+                const canSwitch = canSwitchDatabase();
+                const divisiLabel = currentUser.divisi || currentDb.toUpperCase();
+                const picLabel = currentUser.pic || 'All Brand';
+                const dbControlHtml = canSwitch
+                    ? `
+                        <div class="px-1">
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1.5 text-center">Pilih Database</p>
+                            <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
+                                <button type="button" onclick="switchDatabase('lcm')" id="btn-sidebar-db-lcm" class="py-1.5 rounded-lg text-xs font-extrabold transition-all">LCM</button>
+                                <button type="button" onclick="switchDatabase('assy')" id="btn-sidebar-db-assy" class="py-1.5 rounded-lg text-xs font-extrabold transition-all">ASSY</button>
+                            </div>
+                        </div>
+                      `
+                    : `
+                        <div class="px-2 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between text-[10px] font-bold text-indigo-700">
+                            <span><i class="fa-solid fa-database mr-1"></i> DB: ${currentDb.toUpperCase()}</span>
+                            <span class="text-indigo-500 truncate max-w-[110px]" title="${picLabel}">PIC: ${picLabel}</span>
+                        </div>
+                      `;
+
                 section.innerHTML = `
-                    <div class="flex items-center gap-3 px-2"><div class="bg-blue-100 text-blue-600 w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm"><i class="fa-solid fa-user-shield"></i></div><div class="min-w-0"><p class="text-xs font-bold text-gray-700 truncate">${currentUser.fullName}</p><p class="text-[10px] text-gray-400 font-semibold truncate">@${currentUser.username}</p></div></div>
+                    <div class="flex items-center gap-3 px-2">
+                        <div class="bg-blue-100 text-blue-600 w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0"><i class="fa-solid fa-user-shield"></i></div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-gray-700 truncate">${currentUser.fullName}</p>
+                            <p class="text-[10px] text-gray-400 font-semibold truncate">@${currentUser.username} • ${divisiLabel}</p>
+                        </div>
+                    </div>
+                    ${dbControlHtml}
                     <button onclick="handleLogout()" class="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
                 `;
             } else {
                 section.innerHTML = `
-                    <div class="text-center px-2 py-1"><p class="text-[11px] text-gray-400 font-bold">Anda masuk sebagai Guest</p></div>
+                    <div class="text-center px-1">
+                        <p class="text-[11px] text-gray-400 font-bold mb-2">Mode Guest • Pilih Database</p>
+                        <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
+                            <button type="button" onclick="switchDatabase('lcm')" id="btn-sidebar-db-lcm" class="py-2 rounded-lg text-xs font-extrabold transition-all">LCM</button>
+                            <button type="button" onclick="switchDatabase('assy')" id="btn-sidebar-db-assy" class="py-2 rounded-lg text-xs font-extrabold transition-all">ASSY</button>
+                        </div>
+                    </div>
                     <button onclick="showLoginModal(true)" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-100"><i class="fa-solid fa-right-to-bracket"></i> Masuk (Login)</button>
                 `;
             }
+            updateDbSwitcherUI();
         }
 
         function adjustInterfaceAccess() {
@@ -1898,7 +2261,7 @@
         function switchTab(tabId) {
             const roleUpper = getRoleUpper();
             if (roleUpper === 'GUEST' && ['transaksi', 'backup', 'pending', 'ng-pending', 'shortage-pending'].includes(tabId)) { showToast("Akses Ditolak", "Silakan login terlebih dahulu.", "error"); return switchTab('dashboard'); }
-            if (tabId === 'registrasi' && roleUpper !== 'SUPERADMIN') { showToast("Akses Ditolak", "Khusus SuperAdmin.", "error"); return switchTab('dashboard'); }
+            if ((tabId === 'registrasi' || tabId === 'log-aktivitas') && roleUpper !== 'SUPERADMIN') { showToast("Akses Ditolak", "Khusus SuperAdmin.", "error"); return switchTab('dashboard'); }
 
             // Buka dropdown secara otomatis jika tab child diakses
             if (['pending', 'ng-pending', 'shortage-pending'].includes(tabId) && !isPendingSubmenuOpen) {
@@ -1928,7 +2291,7 @@
                 if (bp) { bp.classList.remove('text-blue-700', 'bg-blue-50/70'); bp.classList.add('text-gray-500'); }
             }
 
-            ['dashboard', 'database', 'transaksi', 'history', 'backup', 'pending', 'ng-pending', 'history-ng', 'registrasi', 'shortage-pending', 'history-shortage', 'brand'].forEach(id => {
+            ['dashboard', 'database', 'transaksi', 'history', 'backup', 'pending', 'ng-pending', 'history-ng', 'registrasi', 'log-aktivitas', 'shortage-pending', 'history-shortage', 'brand'].forEach(id => {
                 document.getElementById('tab-' + id)?.classList.add('hidden');
                 const btn = document.getElementById('btn-' + id); if (btn) { btn.classList.remove('sidebar-item-active', 'text-white'); btn.classList.add('text-gray-500'); }
             });
@@ -1960,9 +2323,10 @@
                 }
             }
 
-            const titles = { 'history': 'History SC', 'backup': 'Backup History', 'pending': 'SC Pending', 'ng-pending': 'NG Pending', 'history-ng': 'History NG', 'registrasi': 'Kelola Akun', 'shortage-pending': 'Shortage Pending', 'history-shortage': 'History Shortage', 'brand': `BRAND: ${currentBrand.toUpperCase()}` };
+            const titles = { 'history': 'History SC', 'backup': 'Backup History', 'pending': 'SC Pending', 'ng-pending': 'NG Pending', 'history-ng': 'History NG', 'registrasi': 'Kelola Akun', 'log-aktivitas': 'Log Aktivitas', 'shortage-pending': 'Shortage Pending', 'history-shortage': 'History Shortage', 'brand': `BRAND: ${currentBrand.toUpperCase()}` };
             document.getElementById('page-title').innerText = titles[tabId] || tabId;
             if (tabId === 'registrasi') loadUsers();
+            if (tabId === 'log-aktivitas') fetchLogAktivitas(1);
             if (tabId === 'transaksi') transRows.forEach(rowId => updateRowStockInfo(rowId));
             if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar();
             
@@ -1972,7 +2336,7 @@
 
         function loadInitialData() {
             showLoading(true, "Memuat Data Warehouse...");
-            const roleUpper = getRoleUpper(); let totalSteps = roleUpper === 'GUEST' ? 5 : (roleUpper === 'SUPERADMIN' ? 11 : 10); let counter = 0;
+            const roleUpper = getRoleUpper(); let totalSteps = roleUpper === 'GUEST' ? 5 : (roleUpper === 'SUPERADMIN' ? 12 : 10); let counter = 0;
             const checkDone = () => { 
                 counter++; 
                 if (counter >= totalSteps) {
@@ -1995,9 +2359,29 @@
                 } 
             };
 
-            refreshAutocomplete(() => checkDone()); fetchDatabase(1, () => checkDone()); fetchHistory(1, () => checkDone()); fetchHistoryNg(1, () => checkDone()); fetchHistoryShortage(1, () => checkDone());
+            refreshAutocomplete(() => {
+                // Langsung perbarui tampilan aktif (Brand, Lokasi, Transaksi) begitu data database baru selesai dimuat
+                if (currentBrand) {
+                    if (currentBrandModel) {
+                        renderBrandTable();
+                    } else {
+                        renderBrandCards();
+                    }
+                }
+                if (!document.getElementById('modal-lokasi-summary')?.classList.contains('hidden')) {
+                    renderLokasiList();
+                }
+                if (transRows.length > 0) {
+                    transRows.forEach(rowId => updateRowStockInfo(rowId));
+                }
+                checkDone();
+            });
+            fetchDatabase(1, () => checkDone()); fetchHistory(1, () => checkDone()); fetchHistoryNg(1, () => checkDone()); fetchHistoryShortage(1, () => checkDone());
             if (roleUpper !== 'GUEST') { fetchBackup(1, () => checkDone()); fetchPending(1, () => checkDone()); fetchNgPending(1, () => checkDone()); fetchShortagePending(1, () => checkDone()); }
-            if (roleUpper === 'SUPERADMIN') loadUsers(() => checkDone());
+            if (roleUpper === 'SUPERADMIN') {
+                loadUsers(() => checkDone());
+                fetchLogAktivitas(1, () => checkDone());
+            }
             loadChartOptimized(() => checkDone());
         }
 
@@ -2006,11 +2390,15 @@
                 const tbody = document.getElementById('users-body');
                 if(res.success && res.data) {
                     renderedUsersData = res.data;
-                    tbody.innerHTML = res.data.length === 0 ? `<tr><td colspan="5" class="text-center py-6 text-gray-400 font-bold">Belum ada data</td></tr>` : 
+                    tbody.innerHTML = res.data.length === 0 ? `<tr><td colspan="7" class="text-center py-6 text-gray-400 font-bold">Belum ada data</td></tr>` : 
                         res.data.map((u, idx) => `
                         <tr class="hover:bg-gray-50 transition-colors group">
-                            <td class="px-4 py-2.5 sm:px-6 sm:py-4 font-bold text-gray-700">${u.fullName}</td><td class="px-4 py-2.5 sm:px-6 sm:py-4 font-medium text-gray-500">@${u.username}</td><td class="px-4 py-2.5 sm:px-6 sm:py-4 text-gray-400 font-mono text-[10px]">••••••••</td>
+                            <td class="px-4 py-2.5 sm:px-6 sm:py-4 font-bold text-gray-700">${u.fullName}</td>
+                            <td class="px-4 py-2.5 sm:px-6 sm:py-4 font-medium text-gray-500">@${u.username}</td>
+                            <td class="px-4 py-2.5 sm:px-6 sm:py-4 text-gray-400 font-mono text-[10px]">••••••••</td>
                             <td class="px-4 py-2.5 sm:px-6 sm:py-4"><span class="px-3 py-1 rounded-lg text-[10px] font-black uppercase ${u.role === 'SuperAdmin' ? 'bg-purple-100 text-purple-700' : u.role === 'Operator' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${u.role}</span></td>
+                            <td class="px-4 py-2.5 sm:px-6 sm:py-4"><span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700">${u.divisi || 'All Divisi'}</span></td>
+                            <td class="px-4 py-2.5 sm:px-6 sm:py-4"><span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700">${u.pic || 'All Brand'}</span></td>
                             <td class="px-4 py-2.5 sm:px-6 sm:py-4 text-center"><div class="flex items-center justify-center gap-1.5"><button onclick="editUser(${idx})" class="text-blue-500 hover:bg-blue-100 p-1.5 rounded-lg"><i class="fa-solid fa-pen text-xs"></i></button><button onclick="deleteUser(${u.rowNum})" class="text-rose-500 hover:bg-rose-100 p-1.5 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button></div></td>
                         </tr>`).join('');
                 }
@@ -2018,8 +2406,133 @@
             }).catch(() => { if (callback) callback(); });
         }
 
+        // ==========================================
+        // LOG AKTIVITAS (KHUSUS SUPERADMIN)
+        // ==========================================
+        function fetchLogAktivitas(page, callback) {
+            if (getRoleUpper() !== 'SUPERADMIN') {
+                if (callback) callback();
+                return;
+            }
+            logAktivitasCurrentPage = page;
+            const aksiVal = document.getElementById('filter-log-aksi')?.value || 'ALL';
+            fetch(`/api/log-aktivitas?search=${encodeURIComponent(logAktivitasSearchQuery)}&aksi=${encodeURIComponent(aksiVal)}&page=${logAktivitasCurrentPage}&pageSize=${PAGE_SIZE}`)
+                .then(r => r.json())
+                .then(res => {
+                    const missingBanner = document.getElementById('log-table-missing-banner');
+                    if (res.tableMissing) {
+                        missingBanner?.classList.remove('hidden');
+                    } else {
+                        missingBanner?.classList.add('hidden');
+                    }
+                    logAktivitasTotalPages = res.totalPages || 0;
+                    const elIn = document.getElementById('stat-log-input');
+                    const elEd = document.getElementById('stat-log-edit');
+                    const elDel = document.getElementById('stat-log-delete');
+                    if (elIn) elIn.innerText = res.totalInput || 0;
+                    if (elEd) elEd.innerText = res.totalEdit || 0;
+                    if (elDel) elDel.innerText = res.totalDelete || 0;
+
+                    renderLogAktivitas(res.data || []);
+                    renderPagination('log-aktivitas-pagination', logAktivitasCurrentPage, logAktivitasTotalPages, res.totalItems || 0, 'fetchLogAktivitas');
+                    if (callback) callback();
+                })
+                .catch(() => { if (callback) callback(); });
+        }
+
+        const handleSearchLogAktivitas = debounce(() => {
+            logAktivitasSearchQuery = document.getElementById('search-log-aktivitas').value;
+            fetchLogAktivitas(1);
+        }, 300);
+
+        function renderLogAktivitas(data) {
+            renderedLogAktivitasData = data;
+            const tbody = document.getElementById('log-aktivitas-body');
+            if (!tbody) return;
+
+            if (!data || data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-gray-400 font-bold">Belum ada log aktivitas tercatat</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map(item => {
+                const aksiUpper = String(item.aksi || '').toUpperCase();
+                let aksiBadgeClass = 'bg-gray-100 text-gray-700';
+                let aksiIcon = 'fa-circle-dot';
+                if (aksiUpper === 'INPUT') {
+                    aksiBadgeClass = 'bg-emerald-100 text-emerald-700 border border-emerald-200';
+                    aksiIcon = 'fa-plus-circle';
+                } else if (aksiUpper === 'EDIT') {
+                    aksiBadgeClass = 'bg-amber-100 text-amber-700 border border-amber-200';
+                    aksiIcon = 'fa-pen-to-square';
+                } else if (aksiUpper === 'DELETE') {
+                    aksiBadgeClass = 'bg-rose-100 text-rose-700 border border-rose-200';
+                    aksiIcon = 'fa-trash-can';
+                }
+
+                const roleUpper = String(item.role || '').trim().replace(/\s+/g, '').toUpperCase();
+                let roleBadgeClass = 'bg-blue-50 text-blue-700';
+                if (roleUpper === 'SUPERADMIN') roleBadgeClass = 'bg-purple-100 text-purple-700';
+                else if (roleUpper === 'OPERATOR') roleBadgeClass = 'bg-emerald-50 text-emerald-700';
+
+                return `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 font-bold text-gray-700 whitespace-nowrap">${item.tanggal || '-'}</td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 font-mono text-[11px] font-semibold text-gray-500 whitespace-nowrap">${item.jam || '-'}</td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 font-extrabold text-gray-800 whitespace-nowrap">${item.nama || '-'}</td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase ${roleBadgeClass}">${item.role || '-'}</span></td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-700">${item.divisi || '-'}</span></td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700">${item.pic || '-'}</span></td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 text-center whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase inline-flex items-center gap-1 ${aksiBadgeClass}"><i class="fa-solid ${aksiIcon}"></i> ${aksiUpper || '-'}</span></td>
+                        <td class="px-4 py-3 sm:px-5 sm:py-3.5 text-gray-600 font-medium text-xs leading-relaxed min-w-[260px]">${item.aktivitas || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportLogAktivitasToCSV() {
+            if (getRoleUpper() !== 'SUPERADMIN') return;
+            showLoading(true, "Mempersiapkan File CSV Log Aktivitas...");
+            const aksiVal = document.getElementById('filter-log-aksi')?.value || 'ALL';
+            fetch(`/api/log-aktivitas?search=${encodeURIComponent(logAktivitasSearchQuery)}&aksi=${encodeURIComponent(aksiVal)}&page=1&pageSize=999999`)
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.data || res.data.length === 0) {
+                        showLoading(false);
+                        return showToast("Export Gagal", "Tidak ada data log aktivitas untuk diekspor.", "error");
+                    }
+                    let csvContent = "data:text/csv;charset=utf-8,Tanggal,Jam,Nama,Role,Divisi,PIC,Aktivitas,Detail Aktivitas\r\n";
+                    res.data.forEach(item => {
+                        csvContent += [
+                            `"${(item.tanggal || '').replace(/"/g, '""')}"`,
+                            `"${(item.jam || '').replace(/"/g, '""')}"`,
+                            `"${(item.nama || '').replace(/"/g, '""')}"`,
+                            `"${(item.role || '').replace(/"/g, '""')}"`,
+                            `"${(item.divisi || '').replace(/"/g, '""')}"`,
+                            `"${(item.pic || '').replace(/"/g, '""')}"`,
+                            `"${(item.aksi || '').replace(/"/g, '""')}"`,
+                            `"${(item.aktivitas || '').replace(/"/g, '""')}"`
+                        ].join(",") + "\r\n";
+                    });
+                    const link = document.createElement("a");
+                    link.setAttribute("href", encodeURI(csvContent));
+                    link.setAttribute("download", `Log_Aktivitas_SuperAdmin_${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showLoading(false);
+                    showToast("Sukses", "File CSV Log Aktivitas berhasil diunduh.", "success");
+                })
+                .catch(() => {
+                    showLoading(false);
+                    showToast("Export Gagal", "Terjadi kesalahan saat mengekspor data.", "error");
+                });
+        }
+
         function openUserModal() {
             document.getElementById('register-form').reset(); document.getElementById('reg-user-rownum').value = "";
+            document.getElementById('reg-divisi').value = "All Divisi";
+            document.getElementById('reg-pic').value = "All Brand";
             document.getElementById('reg-form-title-text').innerText = "Registrasi Akun Baru"; document.getElementById('reg-form-icon').className = "fa-solid fa-user-plus text-blue-500";
             document.getElementById('btn-register-text').innerText = "SIMPAN"; document.getElementById('btn-register-icon').className = "fa-solid fa-user-plus text-xs";
             document.getElementById('modal-user').classList.remove('hidden');
@@ -2032,6 +2545,18 @@
             document.getElementById('reg-form-title-text').innerText = "Edit Data Akun Pengguna"; document.getElementById('reg-form-icon').className = "fa-solid fa-user-pen text-blue-500";
             document.getElementById('reg-user-rownum').value = user.rowNum; document.getElementById('reg-fullname').value = user.fullName;
             document.getElementById('reg-username').value = user.username; document.getElementById('reg-password').value = user.password; document.getElementById('reg-role').value = user.role;
+            const divSel = document.getElementById('reg-divisi');
+            if (divSel) {
+                const uDiv = user.divisi || 'All Divisi';
+                if (!Array.from(divSel.options).some(o => o.value === uDiv)) divSel.innerHTML += `<option value="${uDiv}">${uDiv}</option>`;
+                divSel.value = uDiv;
+            }
+            const picSel = document.getElementById('reg-pic');
+            if (picSel) {
+                const uPic = user.pic || 'All Brand';
+                if (!Array.from(picSel.options).some(o => o.value === uPic)) picSel.innerHTML += `<option value="${uPic}">${uPic}</option>`;
+                picSel.value = uPic;
+            }
             document.getElementById('btn-register-text').innerText = "PERBARUI"; document.getElementById('btn-register-icon').className = "fa-solid fa-user-check text-xs";
             document.getElementById('modal-user').classList.remove('hidden');
         }
@@ -2043,14 +2568,28 @@
 
         function handleRegisterSubmit(event) {
             event.preventDefault();
-            const payload = { fullName: document.getElementById('reg-fullname').value, username: document.getElementById('reg-username').value, password: document.getElementById('reg-password').value, role: document.getElementById('reg-role').value };
+            const payload = {
+                fullName: document.getElementById('reg-fullname').value,
+                username: document.getElementById('reg-username').value,
+                password: document.getElementById('reg-password').value,
+                role: document.getElementById('reg-role').value,
+                divisi: document.getElementById('reg-divisi')?.value || 'All Divisi',
+                pic: document.getElementById('reg-pic')?.value || 'All Brand'
+            };
             const rowNum = document.getElementById('reg-user-rownum').value;
             const btnSubmit = document.getElementById('btn-register-submit'); const originalHtml = btnSubmit.innerHTML; btnSubmit.disabled = true; btnSubmit.innerHTML = `PROSES...`;
 
             fetch(rowNum ? `/api/users/${rowNum}` : `/api/register`, { method: rowNum ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
             .then(res => res.json()).then(data => {
                 btnSubmit.disabled = false; btnSubmit.innerHTML = originalHtml;
-                if (data.success) { showToast("Update Berhasil", data.message, "success"); closeUserModal(); loadUsers(); } else { showToast("Gagal", data.message, "error"); }
+                if (data.success) {
+                    showToast("Update Berhasil", data.message, "success");
+                    closeUserModal();
+                    loadUsers();
+                    if (getRoleUpper() === 'SUPERADMIN') fetchLogAktivitas(logAktivitasCurrentPage);
+                } else {
+                    showToast("Gagal", data.message, "error");
+                }
             }).catch(() => { btnSubmit.disabled = false; btnSubmit.innerHTML = originalHtml; showToast("Error", "Gagal menyimpan", "error"); });
         }
 
@@ -2324,7 +2863,7 @@
                 return;
             }
 
-            // 5. Render Cards (Mirip Gambar 1)
+            // 5. Render Cards
             let html = '';
             modelsArray.forEach(m => {
                 html += `
@@ -2341,6 +2880,7 @@
         }
 
         function backToBrandModels() {
+            currentBrandModel = '';
             document.getElementById('brand-view-detail').classList.add('hidden');
             document.getElementById('brand-view-models').classList.remove('hidden');
             document.getElementById('brand-search-material').value = '';
@@ -2380,7 +2920,7 @@
                 return;
             }
 
-            // 4. Render Table Rows (Mirip Gambar 2)
+            // 4. Render Table Rows
             let html = '';
             items.forEach(item => {
                 const yp = parseInt(item.yp) || 0;
@@ -2876,22 +3416,13 @@
                 mod.value = matches[0].model; mat.value = matches[0].description;
                 let loks = [...new Set(matches.map(m=>m.lokasi?.split(',').map(l=>l.trim())).flat().filter(Boolean))];
                 
-                // Filter dropdown lokasi berdasarkan Brand PIC untuk Role OPERATOR
-                const roleUpper = getRoleUpper();
-                if (roleUpper === 'OPERATOR') {
-                    const uname = (currentUser?.username || '').toUpperCase();
-                    let userBrand = '';
-                    if (uname.includes('HSE')) userBrand = 'HSE';
-                    else if (uname.includes('TSB')) userBrand = 'TSB';
-                    else if (uname.includes('TCL')) userBrand = 'TCL';
-                    else if (uname.includes('IFPD')) userBrand = 'IFPD';
-                    
-                    if (userBrand) {
-                        loks = loks.filter(l => l.toUpperCase().startsWith(userBrand));
-                    }
+                // Filter dropdown lokasi berdasarkan keterangan PIC Brand akun (kecuali SuperAdmin & All Brand)
+                const allowedPrefixes = getAllowedBrandPrefixes();
+                if (allowedPrefixes) {
+                    loks = loks.filter(l => allowedPrefixes.some(pref => l.toUpperCase().startsWith(pref)));
                 }
 
-                const cLok = lok.value; lok.innerHTML = loks.length===0 ? '<option value="" disabled selected>Tidak ada izin/lokasi</option>' : '<option value="" disabled>-- Pilih Lokasi --</option>' + loks.map(l=>`<option value="${l}" ${l===cLok?'selected':''}>${l}</option>`).join('');
+                const cLok = lok.value; lok.innerHTML = loks.length===0 ? `<option value="" disabled selected>Tidak ada izin (${currentUser?.pic || 'PIC'})</option>` : '<option value="" disabled>-- Pilih Lokasi --</option>' + loks.map(l=>`<option value="${l}" ${l===cLok?'selected':''}>${l}</option>`).join('');
                 if(loks.includes(cLok)) lok.value=cLok; else if(loks.length===1) lok.value=loks[0]; else lok.selectedIndex=0;
                 updateRowStockInfo(rowId); validateRowStock(rowId);
             } else {
@@ -2914,19 +3445,13 @@
                 if (!lok) { validationError = `Baris #${i+1}: Pilih lokasi!`; break; }
                 if (yp===0 && ys===0) { validationError = `Baris #${i+1}: Masukkan Qty!`; break; }
                 
-                // Pengecekan Hak Akses Brand PIC
-                const roleUpper = getRoleUpper();
-                if (roleUpper === 'OPERATOR') {
-                    const uname = (currentUser?.username || '').toUpperCase();
+                // Pengecekan Hak Akses PIC Brand (SuperAdmin dan All Brand bebas semua brand)
+                const allowedPrefixes = getAllowedBrandPrefixes();
+                if (allowedPrefixes) {
                     const locUpper = lok.toUpperCase();
-                    let userBrand = '';
-                    if (uname.includes('HSE')) userBrand = 'HSE';
-                    else if (uname.includes('TSB')) userBrand = 'TSB';
-                    else if (uname.includes('TCL')) userBrand = 'TCL';
-                    else if (uname.includes('IFPD')) userBrand = 'IFPD';
-
-                    if (userBrand && !locUpper.startsWith(userBrand)) {
-                        validationError = `Baris #${i+1}: Akses Ditolak! PIC Brand ${userBrand} tidak memiliki izin transaksi di lokasi ${lok}.`;
+                    const isAllowed = allowedPrefixes.some(pref => locUpper.startsWith(pref));
+                    if (!isAllowed) {
+                        validationError = `Baris #${i+1}: Akses Ditolak! Akun dengan PIC "${currentUser?.pic}" hanya memiliki akses transaksi untuk brand tersebut (Lokasi ${lok} tidak diizinkan).`;
                         break;
                     }
                 }
@@ -2953,7 +3478,9 @@
             .then(res => { if(!res.ok) return res.json().then(e => { throw new Error(e.message||'Gagal') }); return res.json(); })
             .then(() => {
                 btn.disabled = false; btn.innerText = oriTxt; showToast("Sukses", `${itemsToSave.length} Transaksi diproses!`, "success"); resetBatchTransForm();
-                fetchDatabase(dbCurrentPage); fetchHistory(1); fetchPending(1); fetchNgPending(1); fetchShortagePending(1); loadChartOptimized(); refreshAutocomplete(() => showLoading(false));
+                fetchDatabase(dbCurrentPage); fetchHistory(1); fetchPending(1); fetchNgPending(1); fetchShortagePending(1);
+                if (getRoleUpper() === 'SUPERADMIN') fetchLogAktivitas(logAktivitasCurrentPage);
+                loadChartOptimized(); refreshAutocomplete(() => showLoading(false));
             }).catch(e => { btn.disabled = false; btn.innerText = oriTxt; showLoading(false); showToast("Gagal Menyimpan", e.message, "error"); });
         }
 
@@ -2986,10 +3513,6 @@
                 
                 const labels = Object.keys(data);
                 const values = Object.values(data);
-                
-                if (labels.length === 0) {
-                    // Optional: show some message inside canvas or just let it render empty
-                }
 
                 myChart = new Chart(ctx, { type: 'doughnut', data: { labels: labels, datasets: [{ data: values, backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#475569'], borderWidth: 0, hoverOffset: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 6, font: { size: 10 } } } }, cutout: '65%', onClick: (e, act) => { if(act.length>0) showDrilldown(myChart.data.labels[act[0].index]); } } });
                 if (callback) callback();
@@ -3033,12 +3556,24 @@
 
         function saveDB() {
             if (getRoleUpper() === 'GUEST' || getRoleUpper() === 'OPERATOR') return;
+            const allowedPrefixes = getAllowedBrandPrefixes();
+
             if (dbCsvImportPendingData.length > 0) {
+                if (allowedPrefixes) {
+                    const invalidItem = dbCsvImportPendingData.find(it => !allowedPrefixes.some(pref => String(it.lokasi || '').trim().toUpperCase().startsWith(pref)));
+                    if (invalidItem) {
+                        return showToast("Akses Ditolak", `PIC "${currentUser?.pic}" tidak memiliki izin untuk lokasi "${invalidItem.lokasi}".`, "error");
+                    }
+                }
                 const btn = document.getElementById('btn-save-db'), ori = btn.innerText; btn.disabled = true; btn.innerText = "MENYIMPAN massal..."; showLoading(true, `Menyimpan ${dbCsvImportPendingData.length} data...`);
                 fetch('/api/database/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: dbCsvImportPendingData }) })
                 .then(r => { if(!r.ok) return r.json().then(e=>{throw new Error(e.message||'Gagal')}); return r.json(); })
                 .then(d => { btn.disabled = false; btn.innerText = ori; dbCsvImportPendingData = []; showToast("Import Sukses", `${d.count} data diperbarui!`, "success"); closeModal(); refreshAllData(() => showLoading(false)); })
                 .catch(e => { btn.disabled = false; btn.innerText = ori; showLoading(false); showToast("Import Gagal", e.message, "error"); }); return;
+            }
+            const lokInput = document.getElementById('db-lokasi').value;
+            if (allowedPrefixes && !allowedPrefixes.some(pref => String(lokInput || '').trim().toUpperCase().startsWith(pref))) {
+                return showToast("Akses Ditolak", `PIC "${currentUser?.pic}" hanya memiliki akses untuk brand sesuai PIC.`, "error");
             }
             const rn = document.getElementById('db-row').value, isEd = rn!==""; const b = document.getElementById('btn-save-db'), o = b.innerText; b.disabled = true; b.innerText = "PROSES..."; showLoading(true, isEd?"Memperbarui...":"Menambahkan...");
             fetch(isEd?`/api/database/${rn}`:`/api/database`, { method: isEd?'PUT':'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rowNum: rn, lokasi: document.getElementById('db-lokasi').value, model: document.getElementById('db-model').value, pn: document.getElementById('db-pn').value, pn1: document.getElementById('db-pn1').value, description: document.getElementById('db-desc').value, yp: document.getElementById('db-yp').value, ys: document.getElementById('db-ys').value, total: document.getElementById('db-total').value }) })
@@ -3131,11 +3666,12 @@
             .then(() => {
                 b.disabled = false; b.innerText = o; closeConfirmModal();
                 showToast("Terhapus", "Data berhasil dihapus.", "success");
+                if (pendingDeleteType === 'user') loadUsers();
                 refreshAllData(() => showLoading(false));
             }).catch(e => { b.disabled = false; b.innerText = o; showLoading(false); closeConfirmModal(); showToast("Gagal", e.message, "error"); });
         }
 
-        // --- FUNGSI APPROVE PENDING (DIPERBAIKI SECARA PENUH) ---
+        // --- FUNGSI APPROVE PENDING ---
         function approvePendingItem(rowNum) {
             if(getRoleUpper() === 'GUEST' || getRoleUpper() === 'OPERATOR') return;
             pendingApproveRow = rowNum;
@@ -3185,6 +3721,7 @@
                     showToast("Hasil Approve", res.message, res.success ? "success" : "error");
                     
                     fetchDatabase(dbCurrentPage); fetchHistory(1); loadChartOptimized();
+                    if (getRoleUpper() === 'SUPERADMIN') fetchLogAktivitas(logAktivitasCurrentPage);
                     if(type === 'pending') fetchPending(pendingCurrentPage, () => refreshAutocomplete(() => showLoading(false)));
                     else if(type === 'ng') { fetchNgPending(ngPendingCurrentPage); fetchHistoryNg(1, () => refreshAutocomplete(() => showLoading(false))); }
                     else if(type === 'shortage') { fetchShortagePending(shortagePendingCurrentPage); fetchHistoryShortage(1, () => refreshAutocomplete(() => showLoading(false))); }
@@ -3214,6 +3751,7 @@
                 
                 fetchDatabase(dbCurrentPage);
                 fetchHistory(1);
+                if (getRoleUpper() === 'SUPERADMIN') fetchLogAktivitas(logAktivitasCurrentPage);
                 
                 if(pendingApproveType === 'normal') {
                     fetchPending(pendingCurrentPage, () => { refreshAutocomplete(() => showLoading(false)); });
@@ -3258,7 +3796,7 @@
                 }) 
             })
             .then(r => { if(!r.ok) return r.json().then(e=>{throw new Error(e.message||'Gagal')}); return r.json(); })
-            .then(() => { b.disabled = false; b.innerText = o; closeNgEditModal(); fetchNgPending(ngPendingCurrentPage, () => showLoading(false)); showToast("Sukses", "Data NG Pending diperbarui!", "success"); })
+            .then(() => { b.disabled = false; b.innerText = o; closeNgEditModal(); if (getRoleUpper() === 'SUPERADMIN') fetchLogAktivitas(logAktivitasCurrentPage); fetchNgPending(ngPendingCurrentPage, () => showLoading(false)); showToast("Sukses", "Data NG Pending diperbarui!", "success"); })
             .catch(e => { b.disabled = false; b.innerText = o; showLoading(false); showToast("Gagal", e.message, "error"); });
         }
 
@@ -3284,7 +3822,7 @@
                 }) 
             })
             .then(r => { if(!r.ok) return r.json().then(e=>{throw new Error(e.message||'Gagal')}); return r.json(); })
-            .then(() => { b.disabled = false; b.innerText = o; closeShortageEditModal(); fetchShortagePending(shortagePendingCurrentPage, () => showLoading(false)); showToast("Sukses", "Data Shortage Pending diperbarui!", "success"); })
+            .then(() => { b.disabled = false; b.innerText = o; closeShortageEditModal(); if (getRoleUpper() === 'SUPERADMIN') fetchLogAktivitas(logAktivitasCurrentPage); fetchShortagePending(shortagePendingCurrentPage, () => showLoading(false)); showToast("Sukses", "Data Shortage Pending diperbarui!", "success"); })
             .catch(e => { b.disabled = false; b.innerText = o; showLoading(false); showToast("Gagal", e.message, "error"); });
         }
 
@@ -3464,15 +4002,16 @@
                 return;
             }
             
-            // Build the URL yang berisikan referensi ke Brand dan Model
+            // Build the URL yang berisikan referensi ke Database, Brand dan Model
             const url = new URL(window.location.origin + window.location.pathname);
+            url.searchParams.set('db', currentDb);
             url.searchParams.set('brand', currentBrand);
             url.searchParams.set('model', currentBrandModel);
             
             // Generate QR Code menggunakan API
             const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url.toString())}&margin=10`;
             
-            document.getElementById('qrModelText').innerText = `Model: ${currentBrandModel} (${currentBrand})`;
+            document.getElementById('qrModelText').innerText = `Model: ${currentBrandModel} (${currentBrand} - ${currentDb.toUpperCase()})`;
             document.getElementById('qrImage').src = qrImageUrl;
             
             const modal = document.getElementById('qrModal');
@@ -3487,6 +4026,7 @@
             }
             
             const url = new URL(window.location.origin + window.location.pathname);
+            url.searchParams.set('db', currentDb);
             url.searchParams.set('action', 'kartustok');
             url.searchParams.set('pn', currentKartuStokInfo.pn);
             url.searchParams.set('lokasi', currentKartuStokInfo.lokasi);
@@ -3496,7 +4036,7 @@
             
             const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url.toString())}&margin=10`;
             
-            document.getElementById('qrModelText').innerText = `Kartu Stok PN: ${currentKartuStokInfo.pn}`;
+            document.getElementById('qrModelText').innerText = `Kartu Stok PN: ${currentKartuStokInfo.pn} (${currentDb.toUpperCase()})`;
             document.getElementById('qrImage').src = qrImageUrl;
             
             const modal = document.getElementById('qrModal');
